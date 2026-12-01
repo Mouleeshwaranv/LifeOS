@@ -1,0 +1,2 @@
+-- Phase 0 seed is intentionally empty.
+-- Module-level seed data (achievements, quests, categories) ships with each phase.
