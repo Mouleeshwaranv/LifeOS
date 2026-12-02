@@ -13,7 +13,7 @@ export function Topbar() {
   const toggleMobileNav = useShellStore((state) => state.toggleMobileNav)
 
   return (
-    <header className="border-line bg-void/70 sticky top-0 z-30 border-b backdrop-blur-xl">
+    <header className="border-line bg-void/70 sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] backdrop-blur-xl">
       <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
         <Button
           variant="ghost"

@@ -18,8 +18,13 @@ blob-report/
 .env
 .env.local
 .env.*.local
+.env.production
 !.env.example
 !.env.test
+
+# Capacitor / Android build artifacts
+android/.kotlin/
+android/app/build/
 
 # Supabase local artifacts
 supabase/.branches/
