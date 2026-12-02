@@ -1,10 +1,16 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { domAnimation, LazyMotion } from 'framer-motion'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
 import { DashboardPage } from '../pages/DashboardPage'
+import { modules } from '../module-registry'
 import { AppShell } from './AppShell'
+
+vi.mock('@/modules/planning/queries', () => ({
+  usePlanningOverview: () => ({ data: undefined }),
+}))
 
 vi.mock('@/app/providers/AuthContext', () => ({
   useAuth: () => ({
@@ -21,16 +27,22 @@ vi.mock('@/app/providers/AuthContext', () => ({
 }))
 
 function renderShell() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+
   return render(
-    <LazyMotion features={domAnimation}>
-      <MemoryRouter initialEntries={['/dashboard']}>
-        <Routes>
-          <Route element={<AppShell />}>
-            <Route path="/dashboard" element={<DashboardPage />} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    </LazyMotion>,
+    <QueryClientProvider client={queryClient}>
+      <LazyMotion features={domAnimation}>
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route path="/dashboard" element={<DashboardPage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </LazyMotion>
+    </QueryClientProvider>,
   )
 }
 
@@ -51,12 +63,12 @@ describe('AppShell', () => {
     const sidebar = screen.getByRole('navigation', { name: 'Primary' })
     const links = sidebar.querySelectorAll('a')
 
-    expect(links.length).toBeGreaterThanOrEqual(12)
+    expect(links.length).toBeGreaterThanOrEqual(modules.length)
   })
 
   it('renders a link to every module placeholder route', () => {
     renderShell()
 
-    expect(screen.getAllByRole('link', { name: /View module/i })).toHaveLength(12)
+    expect(screen.getAllByRole('link', { name: /View module/i })).toHaveLength(modules.length)
   })
 })

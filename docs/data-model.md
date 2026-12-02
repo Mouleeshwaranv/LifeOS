@@ -81,6 +81,44 @@ Indexes: `(user_id, created_at desc)`; partial `(user_id) where read_at is null`
 
 No client access. Service role only.
 
+## Phase 2 tables
+
+### `plans`
+
+| Column                     | Type        | Notes                                              |
+| -------------------------- | ----------- | -------------------------------------------------- |
+| `id`                       | uuid PK     |                                                    |
+| `user_id`                  | uuid        | FK → `profiles(id)`, cascade delete                |
+| `title`                    | text        | 1–120 characters after trim                        |
+| `description`              | text        | default `''`, ≤ 2000 characters                    |
+| `cadence`                  | text        | `daily`, `weekly`, `monthly`                       |
+| `status`                   | text        | `planned`, `in_progress`, `completed`, `cancelled` |
+| `priority`                 | text        | `low`, `medium`, `high`                            |
+| `starts_on`                | date        | user-local start day                               |
+| `due_on`                   | date        | must be on or after `starts_on`                    |
+| `created_at`, `updated_at` | timestamptz |                                                    |
+
+Unique `(id, user_id)` so child rows can use a composite foreign key.
+
+### `plan_items`
+
+| Column                     | Type        | Notes                                        |
+| -------------------------- | ----------- | -------------------------------------------- |
+| `id`                       | uuid PK     |                                              |
+| `plan_id`, `user_id`       | uuid        | composite FK → `plans(id, user_id)`, cascade |
+| `title`                    | text        | 1–160 characters after trim                  |
+| `description`              | text        | default `''`, ≤ 1000 characters              |
+| `kind`                     | text        | `task`, `activity`                           |
+| `status`                   | text        | same four statuses as `plans`                |
+| `priority`                 | text        | `low`, `medium`, `high`                      |
+| `due_on`                   | date        | nullable optional deadline                   |
+| `position`                 | integer     | ≥ 0, display order                           |
+| `created_at`, `updated_at` | timestamptz |                                              |
+
+Planning is the first implemented domain module. Plans are a container for activities and do not
+replace the future Tasks, Goals or Calendar modules; `plan_items` can later gain a nullable
+`task_id`. Plans are hard-deleted with their items by design (no `deleted_at`).
+
 ## Relationships
 
 | Parent → Child                             | Cardinality | Delete   |
@@ -89,6 +127,8 @@ No client access. Service role only.
 | `profiles` → `user_settings`, `user_stats` | 1:1         | cascade  |
 | `profiles` → `notifications`               | 1:N         | cascade  |
 | `profiles` → `audit_log`                   | 1:N         | set null |
+| `profiles` → `plans`                       | 1:N         | cascade  |
+| `plans` → `plan_items`                     | 1:N         | cascade  |
 
 Future module tables (tasks, habits, goals, calendar, study, finance, focus, journal, analytics,
 gamification, AI) follow the same pattern and are introduced with their phases. See the roadmap in
@@ -102,6 +142,8 @@ the README.
 | `user_settings` | own    | own          | own          | own          |
 | `user_stats`    | own    | trigger only | server only  | cascade only |
 | `notifications` | own    | server only  | own          | own          |
+| `plans`         | own    | own          | own          | own          |
+| `plan_items`    | own    | own          | own          | own          |
 | `audit_log`     | none   | service role | service role | service role |
 
 All policies use `user_id = (select auth.uid())` (or `id = auth.uid()` for `profiles`).

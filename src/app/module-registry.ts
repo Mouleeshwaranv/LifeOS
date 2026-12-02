@@ -1,6 +1,7 @@
 import {
   BarChart3,
   CalendarDays,
+  CalendarRange,
   GraduationCap,
   LayoutDashboard,
   ListChecks,
@@ -17,6 +18,7 @@ import {
 export type ModuleId =
   | 'dashboard'
   | 'tasks'
+  | 'planning'
   | 'habits'
   | 'goals'
   | 'calendar'
@@ -71,6 +73,22 @@ export const modules: ModuleDefinition[] = [
     status: 'planned',
     primary: true,
     highlights: ['Board and list views', 'Recurring tasks', 'Goal links', 'Today queue'],
+  },
+  {
+    id: 'planning',
+    title: 'Planning',
+    description: 'Daily, weekly and monthly plans with the activities that move them forward.',
+    route: '/planning',
+    icon: CalendarRange,
+    group: 'Plan',
+    phase: 2,
+    status: 'live',
+    highlights: [
+      'Daily, weekly and monthly cadence',
+      'Task and activity checklists',
+      'List and calendar views',
+      'Progress tracking',
+    ],
   },
   {
     id: 'habits',

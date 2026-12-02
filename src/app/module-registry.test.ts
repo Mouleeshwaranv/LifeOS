@@ -10,8 +10,8 @@ import {
 } from './module-registry'
 
 describe('module registry', () => {
-  it('registers all twelve modules', () => {
-    expect(modules).toHaveLength(12)
+  it('registers every module', () => {
+    expect(modules).toHaveLength(13)
   })
 
   it('uses unique ids and routes', () => {

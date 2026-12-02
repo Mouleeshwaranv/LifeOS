@@ -8,7 +8,7 @@ import { GlassPanel } from '@/components/ui/GlassPanel'
 const principles = [
   {
     icon: Layers,
-    title: 'One system, twelve modules',
+    title: 'One system, every module',
     description: 'Tasks, habits, goals, study, finance and focus share one data model.',
   },
   {

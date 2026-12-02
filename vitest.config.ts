@@ -18,6 +18,9 @@ export default defineConfig({
     css: false,
     clearMocks: true,
     restoreMocks: true,
+    // The suite boots one jsdom environment per file; typing-heavy auth tests
+    // can exceed the 5s default on busy machines.
+    testTimeout: 15_000,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],

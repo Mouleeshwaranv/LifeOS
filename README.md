@@ -148,7 +148,7 @@ docs/                   # architecture, data model, ADRs
 - Typed Supabase client and database types
 - Auth/session provider, route guard, sign-in and sign-up screens
 - React Router with lazy app bootstrap and error boundaries
-- Typed module registry (12 modules) and responsive app shell
+- Typed module registry (13 modules) and responsive app shell
 - Environment validation with a friendly failure screen
 - CI workflow and seven ADRs
 
@@ -227,6 +227,13 @@ fall back to `/dashboard`.
 - `src/lib/supabase/types.gen.ts` mirrors the Phase 0 schema. Docker was unavailable in the
   initial environment, so the file was authored to match the migrations. Regenerate it with
   `pnpm db:types` once Docker or a linked project is available; CI should eventually fail on drift.
+
+## Planning module
+
+`/planning` is the first implemented domain module. Plans live in `plans` and their tasks or
+activities live in `plan_items`, both protected by row level security. Apply
+`supabase/migrations/20261201000001_planning.sql` before using the feature against a real project,
+then regenerate the database types.
 
 ---
 

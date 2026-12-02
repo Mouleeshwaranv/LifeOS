@@ -1,13 +1,28 @@
 import { m } from 'framer-motion'
-import { ArrowRight, CheckCircle2, Flame, Layers, Sparkles, Trophy, Zap } from 'lucide-react'
+import {
+  ArrowRight,
+  CalendarDays,
+  CheckCircle2,
+  Flame,
+  Layers,
+  Sparkles,
+  Trophy,
+  Zap,
+} from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { modules, type ModuleStatus } from '@/app/module-registry'
 import { useAuth } from '@/app/providers/AuthContext'
 import { Badge } from '@/components/ui/Badge'
+import { buttonVariants } from '@/components/ui/button-variants'
 import { GlassPanel } from '@/components/ui/GlassPanel'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { StatCard } from '@/components/ui/StatCard'
+import { formatDate } from '@/modules/planning/date-ranges'
+import { PlanningStats } from '@/modules/planning/components/PlanningStats'
+import { usePlanningOverview } from '@/modules/planning/queries'
+import { cadenceLabels, priorityLabels } from '@/modules/planning/types'
+import { emptyPlanningSummary } from '@/modules/planning/stats'
 
 const statusVariant: Record<ModuleStatus, 'cyan' | 'default' | 'warning' | 'success'> = {
   foundation: 'cyan',
@@ -70,6 +85,7 @@ function getGreeting(): string {
 
 export function DashboardPage() {
   const { profile } = useAuth()
+  const { data: planning } = usePlanningOverview()
   const firstName = (profile?.display_name || 'Explorer').split(' ')[0]
 
   return (
@@ -110,10 +126,60 @@ export function DashboardPage() {
         <StatCard
           label="Modules"
           value={modules.length}
-          hint="Twelve modules, one system"
+          hint={`${modules.length} modules, one system`}
           icon={Layers}
           accent="lime"
         />
+      </section>
+
+      <section aria-labelledby="planning-overview-heading" className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <h2
+                id="planning-overview-heading"
+                className="font-display text-ink text-lg font-semibold"
+              >
+                Planning overview
+              </h2>
+              <Badge variant="success" size="sm">
+                Live
+              </Badge>
+            </div>
+            <p className="text-muted mt-1 text-sm">Your active plans and momentum at a glance.</p>
+          </div>
+          <Link to="/planning" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+            Open planning
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <PlanningStats summary={planning?.summary ?? emptyPlanningSummary} />
+
+        {planning && planning.upcoming.length > 0 ? (
+          <GlassPanel padding="sm">
+            <p className="text-faint text-[10px] tracking-[0.22em] uppercase">Upcoming deadlines</p>
+            <ul className="mt-3 grid gap-2 sm:grid-cols-3">
+              {planning.upcoming.map((plan) => (
+                <li key={plan.id}>
+                  <Link
+                    to="/planning"
+                    className="border-line bg-void/40 hover:border-line-strong block rounded-xl border px-3 py-2.5 transition-colors"
+                  >
+                    <span className="text-ink block truncate text-sm font-medium">
+                      {plan.title}
+                    </span>
+                    <span className="text-faint mt-1 flex items-center gap-1.5 text-xs">
+                      <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+                      {cadenceLabels[plan.cadence]} · {priorityLabels[plan.priority]} ·{' '}
+                      {formatDate(plan.due_on)}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </GlassPanel>
+        ) : null}
       </section>
 
       <div className="grid gap-5 xl:grid-cols-[1.35fr_1fr]">
@@ -212,7 +278,11 @@ export function DashboardPage() {
                       <module.icon className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <Badge variant={statusVariant[module.status]} size="sm">
-                      {module.status === 'foundation' ? 'Foundation' : `Phase ${module.phase}`}
+                      {module.status === 'foundation'
+                        ? 'Foundation'
+                        : module.status === 'live'
+                          ? 'Live'
+                          : `Phase ${module.phase}`}
                     </Badge>
                   </div>
                   <h3 className="text-ink mt-3 text-sm font-medium">{module.title}</h3>
