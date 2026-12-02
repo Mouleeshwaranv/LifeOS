@@ -1,0 +1,157 @@
+name: Android Debug APK
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: android-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  debug-apk:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12.23.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify environment files are untracked
+        shell: bash
+        run: |
+          tracked="$(git ls-files -- .env.local .env.production)"
+          if [ -n "$tracked" ]; then
+            echo "::error::Environment files must never be tracked: $tracked"
+            exit 1
+          fi
+
+      - name: Write production environment
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          ENABLE_AI: ${{ vars.VITE_ENABLE_AI }}
+          ENABLE_GOOGLE_AUTH: ${{ vars.VITE_ENABLE_GOOGLE_AUTH }}
+        run: |
+          set -euo pipefail
+          umask 077
+
+          : "${SUPABASE_URL:?Missing repository secret VITE_SUPABASE_URL}"
+          : "${SUPABASE_ANON_KEY:?Missing repository secret VITE_SUPABASE_ANON_KEY}"
+
+          case "$SUPABASE_URL" in
+            https://*) ;;
+            *)
+              echo "::error::VITE_SUPABASE_URL must start with https://"
+              exit 1
+              ;;
+          esac
+
+          if [ "${#SUPABASE_ANON_KEY}" -lt 20 ]; then
+            echo "::error::VITE_SUPABASE_ANON_KEY is too short to be a Supabase anon key"
+            exit 1
+          fi
+
+          validate_flag() {
+            case "$2" in
+              ''|true|false) return 0 ;;
+              *)
+                echo "::error::$1 must be 'true' or 'false' when set"
+                return 1
+                ;;
+            esac
+          }
+          validate_flag VITE_ENABLE_AI "${ENABLE_AI:-}"
+          validate_flag VITE_ENABLE_GOOGLE_AUTH "${ENABLE_GOOGLE_AUTH:-}"
+
+          {
+            printf 'VITE_SUPABASE_URL=%s\n' "$SUPABASE_URL"
+            printf 'VITE_SUPABASE_ANON_KEY=%s\n' "$SUPABASE_ANON_KEY"
+            printf 'VITE_APP_ENV=production\n'
+            if [ -n "${ENABLE_AI:-}" ]; then
+              printf 'VITE_ENABLE_AI=%s\n' "$ENABLE_AI"
+            fi
+            if [ -n "${ENABLE_GOOGLE_AUTH:-}" ]; then
+              printf 'VITE_ENABLE_GOOGLE_AUTH=%s\n' "$ENABLE_GOOGLE_AUTH"
+            fi
+          } > .env.production
+
+          # Only the variable names are logged. Values come from GitHub secrets
+          # or repository variables and are masked by Actions.
+          echo "Wrote .env.production for production."
+
+      - name: Build web application
+        run: pnpm build
+
+      - name: Sync Capacitor Android project
+        run: pnpm exec cap sync android
+
+      - name: Remove production environment file
+        if: always()
+        shell: bash
+        run: rm -f .env.production
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK 36 packages
+        shell: bash
+        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Cache debug signing keystore
+        uses: actions/cache@v6
+        with:
+          path: ~/.android/debug.keystore
+          key: lifeos-android-debug-keystore-v1
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Verify APK output
+        shell: bash
+        run: |
+          test -f android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh android/app/build/outputs/apk/debug/app-debug.apk
+          sha256sum android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: lifeos-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
