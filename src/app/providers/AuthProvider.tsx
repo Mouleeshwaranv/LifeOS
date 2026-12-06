@@ -1,8 +1,9 @@
-import type { EmailOtpType } from '@supabase/supabase-js'
+import type { EmailOtpType, Session } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { features } from '@/config/features'
+import { clearPrivateQueryCache } from '@/lib/query/private-cache'
 import { supabase } from '@/lib/supabase/client'
 
 import { GOOGLE_AUTH_DISABLED_MESSAGE, mapGoogleAuthError } from './auth-errors'
@@ -37,12 +38,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
+  const sessionGenerationRef = useRef(0)
+  const currentUserIdRef = useRef<string | null>(null)
+  const profileRequestIdRef = useRef(0)
+  const mountedRef = useRef(true)
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
   const loadProfile = useCallback(async (userId: string) => {
+    // A stale caller from a previous identity must not start a request or
+    // invalidate the request-ID sequence for the current identity.
+    if (currentUserIdRef.current !== userId) return
+
+    const requestId = ++profileRequestIdRef.current
+
     const { data, error } = await supabase
       .from('profiles')
       .select('*')
       .eq('id', userId)
       .maybeSingle()
+
+    // Ignore an unmounted provider, a previous identity, or an older request
+    // for the same identity.
+    if (!mountedRef.current) return
+    if (currentUserIdRef.current !== userId) return
+    if (profileRequestIdRef.current !== requestId) return
 
     if (error) {
       console.error('[auth] Unable to load profile:', error.message)
@@ -53,21 +78,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(data)
   }, [])
 
+  const applySession = useCallback(
+    (nextSession: Session | null, source: 'initial' | 'event') => {
+      if (source === 'event') {
+        sessionGenerationRef.current += 1
+      }
+
+      const nextUserId = nextSession?.user?.id ?? null
+      const userChanged = currentUserIdRef.current !== nextUserId
+
+      if (userChanged) {
+        currentUserIdRef.current = nextUserId
+
+        // Invalidate any profile response that belongs to the previous identity.
+        profileRequestIdRef.current += 1
+
+        setProfile(null)
+        clearPrivateQueryCache(queryClient)
+      }
+
+      setSession(nextSession)
+      setIsLoading(false)
+    },
+    [queryClient],
+  )
+
   useEffect(() => {
     let active = true
+    const generationAtStart = sessionGenerationRef.current
 
     void supabase.auth
       .getSession()
       .then(({ data }) => {
         if (!active) return
-        setSession(data.session)
-        // The session is enough to render the shell. The profile enriches it in the
-        // background so a slow or unreachable database never blocks the interface.
-        setIsLoading(false)
 
-        if (data.session?.user) {
-          void loadProfile(data.session.user.id)
-        }
+        // A newer auth event or explicit reset already won.
+        if (sessionGenerationRef.current !== generationAtStart) return
+
+        applySession(data.session, 'initial')
       })
       .catch((error: unknown) => {
         console.error('[auth] Unable to restore session:', error)
@@ -76,21 +124,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!active) return
-      setSession(nextSession)
-
-      if (nextSession?.user) {
-        void loadProfile(nextSession.user.id)
-      } else {
-        setProfile(null)
-        queryClient.clear()
-      }
+      // Keep this callback synchronous. Profile loading runs in its own effect.
+      applySession(nextSession, 'event')
     })
 
     return () => {
       active = false
       subscription.subscription.unsubscribe()
     }
-  }, [loadProfile, queryClient])
+  }, [applySession])
+
+  const sessionUserId = session?.user?.id ?? null
+
+  useEffect(() => {
+    if (!sessionUserId) return
+
+    // Profile loading is asynchronous. Schedule it as a microtask so the effect
+    // body itself never sets state synchronously.
+    let cancelled = false
+    void Promise.resolve().then(() => {
+      if (cancelled) return
+      return loadProfile(sessionUserId)
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [loadProfile, sessionUserId])
 
   const signInWithPassword = useCallback(
     async (email: string, password: string): Promise<AuthResult> => {
@@ -206,11 +266,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async (): Promise<AuthResult> => {
     const { error } = await supabase.auth.signOut()
     if (!error) {
-      setProfile(null)
-      queryClient.clear()
+      // Reset immediately instead of waiting for SIGNED_OUT. This also advances
+      // the generation so an older getSession() result cannot resurrect A.
+      applySession(null, 'event')
     }
     return { error: error?.message ?? null }
-  }, [queryClient])
+  }, [applySession])
 
   const refreshProfile = useCallback(async () => {
     if (session?.user) {

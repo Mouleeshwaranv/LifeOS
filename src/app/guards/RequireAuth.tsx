@@ -15,5 +15,8 @@ export function RequireAuth() {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />
   }
 
-  return <Outlet />
+  // Remount the protected subtree when the identity changes. This clears page
+  // and dialog-local state so a late callback from the previous account cannot
+  // be rendered in the new account's session.
+  return <Outlet key={session.user.id} />
 }

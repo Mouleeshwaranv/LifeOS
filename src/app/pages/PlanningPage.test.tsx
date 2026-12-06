@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { domAnimation, LazyMotion } from 'framer-motion'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -22,6 +22,11 @@ const hooks = vi.hoisted(() => ({
 vi.mock('@/modules/planning/queries', () => hooks)
 
 const deletePlan = vi.hoisted(() => vi.fn())
+const auth = vi.hoisted(() => ({ userId: 'user-1' as string | null }))
+
+vi.mock('@/app/providers/AuthContext', () => ({
+  useAuth: () => ({ user: auth.userId ? { id: auth.userId } : null }),
+}))
 
 const today = todayIso()
 
@@ -63,7 +68,19 @@ function renderPage() {
   )
 }
 
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (reason?: unknown) => void
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise
+    reject = rejectPromise
+  })
+
+  return { promise, resolve, reject }
+}
+
 beforeEach(() => {
+  auth.userId = 'user-1'
   hooks.usePlans.mockReturnValue(plansQuery())
   hooks.usePlanningOverview.mockReturnValue({ data: undefined })
   hooks.useCreatePlan.mockReturnValue({ mutateAsync: vi.fn() })
@@ -143,5 +160,31 @@ describe('PlanningPage', () => {
     await user.click(confirm!)
 
     await waitFor(() => expect(deletePlan).toHaveBeenCalledWith('plan-1'))
+  })
+
+  it('does not show account A delete feedback after switching to account B', async () => {
+    const user = userEvent.setup()
+    const pending = deferred<void>()
+    deletePlan.mockReturnValue(pending.promise)
+
+    const view = renderPage()
+
+    await user.click(screen.getByRole('button', { name: 'Delete Weekly plan' }))
+    await user.click(screen.getByRole('button', { name: 'Delete plan' }))
+    await waitFor(() => expect(deletePlan).toHaveBeenCalledWith('plan-1'))
+
+    auth.userId = 'user-2'
+    view.rerender(
+      <LazyMotion features={domAnimation}>
+        <PlanningPage />
+      </LazyMotion>,
+    )
+
+    pending.resolve()
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    expect(screen.queryByText('Deleted “Weekly plan”.')).not.toBeInTheDocument()
   })
 })

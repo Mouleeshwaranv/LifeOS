@@ -12,6 +12,22 @@ vi.mock('@/modules/planning/queries', () => ({
   usePlanningOverview: () => ({ data: undefined }),
 }))
 
+vi.mock('@/modules/gamification/queries', () => ({
+  useUserStats: () => ({
+    data: {
+      total_xp: 750,
+      level: 2,
+      current_streak: 3,
+      longest_streak: 5,
+      last_active_on: '2026-12-03',
+    },
+    isLoading: false,
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+}))
+
 vi.mock('@/app/providers/AuthContext', () => ({
   useAuth: () => ({
     session: { user: { id: 'user-1', email: 'explorer@lifeos.app' } },

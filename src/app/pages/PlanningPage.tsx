@@ -1,6 +1,7 @@
 import { CalendarRange, LayoutList, Plus } from 'lucide-react'
 import { useState } from 'react'
 
+import { useActiveUserIdRef } from '@/app/providers/useActiveUserId'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { GlassPanel } from '@/components/ui/GlassPanel'
@@ -54,6 +55,7 @@ export function PlanningPage() {
   const { data: plans = [], isLoading, isError, error, refetch, isFetching } = usePlans()
 
   const { data: overview } = usePlanningOverview()
+  const activeUserIdRef = useActiveUserIdRef()
 
   const createPlan = useCreatePlan()
   const updatePlan = useUpdatePlan()
@@ -78,32 +80,44 @@ export function PlanningPage() {
   })
 
   async function handleSubmit(input: PlanInput) {
+    const initiatingUserId = activeUserIdRef.current
+
     if (dialog?.plan) {
       await updatePlan.mutateAsync({ id: dialog.plan.id, input })
+      if (activeUserIdRef.current !== initiatingUserId) return
       setFeedback({ kind: 'success', message: 'Plan updated.' })
     } else {
       await createPlan.mutateAsync(input)
+      if (activeUserIdRef.current !== initiatingUserId) return
       setFeedback({ kind: 'success', message: 'Plan created.' })
     }
 
+    if (activeUserIdRef.current !== initiatingUserId) return
     setDialog(null)
   }
 
   async function handleDelete() {
     if (!pendingDelete) return
 
+    const initiatingUserId = activeUserIdRef.current
+    const plan = pendingDelete
+
     try {
-      await deletePlan.mutateAsync(pendingDelete.id)
-      setFeedback({ kind: 'success', message: `Deleted “${pendingDelete.title}”.` })
+      await deletePlan.mutateAsync(plan.id)
+      if (activeUserIdRef.current !== initiatingUserId) return
+      setFeedback({ kind: 'success', message: `Deleted “${plan.title}”.` })
       setPendingDelete(null)
     } catch (deleteError) {
+      if (activeUserIdRef.current !== initiatingUserId) return
       setFeedback({ kind: 'error', message: getErrorMessage(deleteError) })
       setPendingDelete(null)
     }
   }
 
   async function handleAddItem(planId: string, input: PlanItemInput) {
+    const initiatingUserId = activeUserIdRef.current
     await createItem.mutateAsync({ planId, input })
+    if (activeUserIdRef.current !== initiatingUserId) return
     setFeedback({ kind: 'success', message: 'Activity added.' })
   }
 
@@ -112,7 +126,9 @@ export function PlanningPage() {
   }
 
   async function handleDeleteItem(itemId: string) {
+    const initiatingUserId = activeUserIdRef.current
     await deleteItem.mutateAsync(itemId)
+    if (activeUserIdRef.current !== initiatingUserId) return
     setFeedback({ kind: 'success', message: 'Activity removed.' })
   }
 

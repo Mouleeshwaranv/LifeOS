@@ -1,3 +1,4 @@
+import type { UserReadOptions } from '@/lib/query/read-options'
 import { supabase } from '@/lib/supabase/client'
 
 import { endOfWeek, todayIso } from './date-ranges'
@@ -17,11 +18,14 @@ import {
   type PlanWithItems,
 } from './types'
 
-async function requireUserId(): Promise<string> {
+async function requireUserId(expectedUserId?: string): Promise<string> {
   const { data, error } = await supabase.auth.getUser()
 
   if (error) throw new Error(error.message)
   if (!data.user) throw new Error('You need to be signed in to manage plans.')
+  if (expectedUserId && data.user.id !== expectedUserId) {
+    throw new Error('Your session changed while data was loading. Please try again.')
+  }
 
   return data.user.id
 }
@@ -59,20 +63,26 @@ function mapItem(row: PlanItemRow): PlanItem {
   }
 }
 
-export async function listPlans(): Promise<PlanWithItems[]> {
-  const userId = await requireUserId()
+export async function listPlans(options: UserReadOptions = {}): Promise<PlanWithItems[]> {
+  const userId = await requireUserId(options.expectedUserId)
 
-  const { data: planRows, error } = await supabase
+  let planRequest = supabase
     .from('plans')
     .select('*')
     .eq('user_id', userId)
     .order('starts_on', { ascending: true })
     .order('created_at', { ascending: true })
 
+  if (options.signal) {
+    planRequest = planRequest.abortSignal(options.signal)
+  }
+
+  const { data: planRows, error } = await planRequest
+
   if (error) throw new Error(error.message)
   if (!planRows || planRows.length === 0) return []
 
-  const { data: itemRows, error: itemError } = await supabase
+  let itemRequest = supabase
     .from('plan_items')
     .select('*')
     .in(
@@ -82,6 +92,12 @@ export async function listPlans(): Promise<PlanWithItems[]> {
     .eq('user_id', userId)
     .order('position', { ascending: true })
     .order('created_at', { ascending: true })
+
+  if (options.signal) {
+    itemRequest = itemRequest.abortSignal(options.signal)
+  }
+
+  const { data: itemRows, error: itemError } = await itemRequest
 
   if (itemError) throw new Error(itemError.message)
 
@@ -106,13 +122,21 @@ export interface PlanningOverview {
   upcoming: UpcomingPlan[]
 }
 
-export async function getPlanningOverview(): Promise<PlanningOverview> {
-  const userId = await requireUserId()
+export async function getPlanningOverview(
+  options: UserReadOptions = {},
+): Promise<PlanningOverview> {
+  const userId = await requireUserId(options.expectedUserId)
 
-  const { data: planRows, error } = await supabase
+  let planRequest = supabase
     .from('plans')
     .select('id,title,cadence,status,priority,starts_on,due_on')
     .eq('user_id', userId)
+
+  if (options.signal) {
+    planRequest = planRequest.abortSignal(options.signal)
+  }
+
+  const { data: planRows, error } = await planRequest
 
   if (error) throw new Error(error.message)
 
@@ -120,7 +144,7 @@ export async function getPlanningOverview(): Promise<PlanningOverview> {
   let itemRows: Pick<PlanItemRow, 'plan_id' | 'status' | 'due_on'>[] = []
 
   if (rows.length > 0) {
-    const { data, error: itemError } = await supabase
+    let itemRequest = supabase
       .from('plan_items')
       .select('plan_id,status,due_on')
       .in(
@@ -128,6 +152,12 @@ export async function getPlanningOverview(): Promise<PlanningOverview> {
         rows.map((plan) => plan.id),
       )
       .eq('user_id', userId)
+
+    if (options.signal) {
+      itemRequest = itemRequest.abortSignal(options.signal)
+    }
+
+    const { data, error: itemError } = await itemRequest
 
     if (itemError) throw new Error(itemError.message)
     itemRows = data ?? []

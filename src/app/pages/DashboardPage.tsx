@@ -1,14 +1,5 @@
 import { m } from 'framer-motion'
-import {
-  ArrowRight,
-  CalendarDays,
-  CheckCircle2,
-  Flame,
-  Layers,
-  Sparkles,
-  Trophy,
-  Zap,
-} from 'lucide-react'
+import { ArrowRight, CalendarDays, CheckCircle2, Layers, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { modules, type ModuleStatus } from '@/app/module-registry'
@@ -18,6 +9,9 @@ import { buttonVariants } from '@/components/ui/button-variants'
 import { GlassPanel } from '@/components/ui/GlassPanel'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { StatCard } from '@/components/ui/StatCard'
+import { GamificationCards } from '@/modules/gamification/components/GamificationCards'
+import { XpProgressPanel } from '@/modules/gamification/components/XpProgressPanel'
+import { useUserStats } from '@/modules/gamification/queries'
 import { formatDate } from '@/modules/planning/date-ranges'
 import { PlanningStats } from '@/modules/planning/components/PlanningStats'
 import { usePlanningOverview } from '@/modules/planning/queries'
@@ -86,6 +80,7 @@ function getGreeting(): string {
 export function DashboardPage() {
   const { profile } = useAuth()
   const { data: planning } = usePlanningOverview()
+  const userStats = useUserStats()
   const firstName = (profile?.display_name || 'Explorer').split(' ')[0]
 
   return (
@@ -102,26 +97,10 @@ export function DashboardPage() {
       />
 
       <section aria-label="At a glance" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Level"
-          value={1}
-          hint="XP arrives in Phase 4"
-          icon={Trophy}
-          accent="purple"
-        />
-        <StatCard
-          label="Total XP"
-          value={0}
-          hint="Earned from real progress"
-          icon={Zap}
-          accent="cyan"
-        />
-        <StatCard
-          label="Current streak"
-          value="0 days"
-          hint="Habit streaks arrive in Phase 2"
-          icon={Flame}
-          accent="magenta"
+        <GamificationCards
+          stats={userStats.data ?? null}
+          isLoading={userStats.isLoading}
+          isError={userStats.isError}
         />
         <StatCard
           label="Modules"
@@ -131,6 +110,13 @@ export function DashboardPage() {
           accent="lime"
         />
       </section>
+
+      <XpProgressPanel
+        stats={userStats.data ?? null}
+        isLoading={userStats.isLoading}
+        isError={userStats.isError}
+        onRetry={() => void userStats.refetch()}
+      />
 
       <section aria-labelledby="planning-overview-heading" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">

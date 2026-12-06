@@ -19,12 +19,24 @@ blob-report/
 .env.local
 .env.*.local
 .env.production
+.env.keys
 !.env.example
 !.env.test
 
 # Capacitor / Android build artifacts
 android/.kotlin/
 android/app/build/
+
+# Android signing material
+android/keystore.properties
+android/signing.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# Firebase configuration
+android/app/google-services.json
 
 # Supabase local artifacts
 supabase/.branches/

@@ -1,4 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback } from 'react'
+
+import { useAuth } from '@/app/providers/AuthContext'
+import type { OwnedMutationContext } from '@/lib/query/mutation-owner'
+import { privateQueryRoots } from '@/lib/query/private-cache'
 
 import {
   createPlan,
@@ -13,84 +18,132 @@ import {
 import type { PlanInput, PlanItemInput, PlanItemPatch } from './schemas'
 
 export const planningKeys = {
-  all: ['planning'] as const,
-  plans: () => [...planningKeys.all, 'plans'] as const,
-  overview: () => [...planningKeys.all, 'overview'] as const,
+  all: (userId: string) => [privateQueryRoots.planning, userId] as const,
+  plans: (userId: string) => [...planningKeys.all(userId), 'plans'] as const,
+  overview: (userId: string) => [...planningKeys.all(userId), 'overview'] as const,
 }
 
 export function usePlans() {
+  const { user } = useAuth()
+  const userId = user?.id ?? null
+
   return useQuery({
-    queryKey: planningKeys.plans(),
-    queryFn: listPlans,
+    queryKey: planningKeys.plans(userId ?? 'signed-out'),
+    queryFn: ({ signal }) => {
+      if (!userId) throw new Error('You need to be signed in to manage plans.')
+      return listPlans({ signal, expectedUserId: userId })
+    },
+    enabled: Boolean(userId),
   })
 }
 
 export function usePlanningOverview() {
+  const { user } = useAuth()
+  const userId = user?.id ?? null
+
   return useQuery({
-    queryKey: planningKeys.overview(),
-    queryFn: getPlanningOverview,
+    queryKey: planningKeys.overview(userId ?? 'signed-out'),
+    queryFn: ({ signal }) => {
+      if (!userId) throw new Error('You need to be signed in to manage plans.')
+      return getPlanningOverview({ signal, expectedUserId: userId })
+    },
+    enabled: Boolean(userId),
   })
 }
 
 function useInvalidatePlanning() {
   const queryClient = useQueryClient()
 
-  return async () => {
-    await queryClient.invalidateQueries({ queryKey: planningKeys.all })
-  }
+  return useCallback(
+    async (ownerUserId: string | null) => {
+      if (!ownerUserId) return
+      await queryClient.invalidateQueries({ queryKey: planningKeys.all(ownerUserId) })
+    },
+    [queryClient],
+  )
 }
 
 export function useCreatePlan() {
+  const { user } = useAuth()
+  const ownerUserId = user?.id ?? null
   const invalidate = useInvalidatePlanning()
 
   return useMutation({
     mutationFn: (input: PlanInput) => createPlan(input),
-    onSuccess: invalidate,
+    onMutate: (): OwnedMutationContext => ({ ownerUserId }),
+    onSuccess: async (_data, _variables, context) => {
+      await invalidate(context?.ownerUserId ?? null)
+    },
   })
 }
 
 export function useUpdatePlan() {
+  const { user } = useAuth()
+  const ownerUserId = user?.id ?? null
   const invalidate = useInvalidatePlanning()
 
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: PlanInput }) => updatePlan(id, input),
-    onSuccess: invalidate,
+    onMutate: (): OwnedMutationContext => ({ ownerUserId }),
+    onSuccess: async (_data, _variables, context) => {
+      await invalidate(context?.ownerUserId ?? null)
+    },
   })
 }
 
 export function useDeletePlan() {
+  const { user } = useAuth()
+  const ownerUserId = user?.id ?? null
   const invalidate = useInvalidatePlanning()
 
   return useMutation({
     mutationFn: (id: string) => deletePlan(id),
-    onSuccess: invalidate,
+    onMutate: (): OwnedMutationContext => ({ ownerUserId }),
+    onSuccess: async (_data, _variables, context) => {
+      await invalidate(context?.ownerUserId ?? null)
+    },
   })
 }
 
 export function useCreatePlanItem() {
+  const { user } = useAuth()
+  const ownerUserId = user?.id ?? null
   const invalidate = useInvalidatePlanning()
 
   return useMutation({
     mutationFn: ({ planId, input }: { planId: string; input: PlanItemInput }) =>
       createPlanItem(planId, input),
-    onSuccess: invalidate,
+    onMutate: (): OwnedMutationContext => ({ ownerUserId }),
+    onSuccess: async (_data, _variables, context) => {
+      await invalidate(context?.ownerUserId ?? null)
+    },
   })
 }
 
 export function useUpdatePlanItem() {
+  const { user } = useAuth()
+  const ownerUserId = user?.id ?? null
   const invalidate = useInvalidatePlanning()
 
   return useMutation({
     mutationFn: ({ id, patch }: { id: string; patch: PlanItemPatch }) => updatePlanItem(id, patch),
-    onSuccess: invalidate,
+    onMutate: (): OwnedMutationContext => ({ ownerUserId }),
+    onSuccess: async (_data, _variables, context) => {
+      await invalidate(context?.ownerUserId ?? null)
+    },
   })
 }
 
 export function useDeletePlanItem() {
+  const { user } = useAuth()
+  const ownerUserId = user?.id ?? null
   const invalidate = useInvalidatePlanning()
 
   return useMutation({
     mutationFn: (id: string) => deletePlanItem(id),
-    onSuccess: invalidate,
+    onMutate: (): OwnedMutationContext => ({ ownerUserId }),
+    onSuccess: async (_data, _variables, context) => {
+      await invalidate(context?.ownerUserId ?? null)
+    },
   })
 }

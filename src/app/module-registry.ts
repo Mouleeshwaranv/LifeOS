@@ -70,9 +70,14 @@ export const modules: ModuleDefinition[] = [
     icon: ListChecks,
     group: 'Plan',
     phase: 2,
-    status: 'planned',
+    status: 'live',
     primary: true,
-    highlights: ['Board and list views', 'Recurring tasks', 'Goal links', 'Today queue'],
+    highlights: [
+      'Search, filters and sorting',
+      'Create and edit tasks',
+      'Secure status transitions',
+      'XP rewards and levels',
+    ],
   },
   {
     id: 'planning',

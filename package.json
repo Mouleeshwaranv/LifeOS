@@ -26,6 +26,7 @@
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local --schema public > src/lib/supabase/types.gen.ts",
     "db:lint": "supabase db lint",
+    "db:test": "supabase test db",
     "android:sync": "cap sync android"
   },
   "dependencies": {

@@ -13,9 +13,12 @@ import { PlanningPage } from './pages/PlanningPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { RouteErrorPage } from './pages/RouteErrorPage'
 import { SignupPage } from './pages/SignupPage'
+import { TasksPage } from './pages/TasksPage'
 
 const moduleRoutes = modules
-  .filter((module) => module.id !== 'dashboard' && module.id !== 'planning')
+  .filter(
+    (module) => module.id !== 'dashboard' && module.id !== 'planning' && module.id !== 'tasks',
+  )
   .map((module) => ({
     path: module.route.replace(/^\//, ''),
     element: <ModulePlaceholder module={module} />,
@@ -57,6 +60,7 @@ export const router = createBrowserRouter([
           { index: true, element: <Navigate to="/dashboard" replace /> },
           { path: 'dashboard', element: <DashboardPage /> },
           { path: 'planning', element: <PlanningPage /> },
+          { path: 'tasks', element: <TasksPage /> },
           ...moduleRoutes,
         ],
       },

@@ -49,6 +49,7 @@ const mocks = vi.hoisted(() => {
     eq: ReturnType<typeof vi.fn>
     in: ReturnType<typeof vi.fn>
     order: ReturnType<typeof vi.fn>
+    abortSignal: ReturnType<typeof vi.fn>
     single: ReturnType<typeof vi.fn>
     then: (
       resolve: (value: FakeResult) => unknown,
@@ -67,6 +68,7 @@ const mocks = vi.hoisted(() => {
     builder.eq = vi.fn(chain)
     builder.in = vi.fn(chain)
     builder.order = vi.fn(chain)
+    builder.abortSignal = vi.fn(chain)
     builder.single = vi.fn(() => {
       const { data, error } = result()
       const single = Array.isArray(data) ? (data[0] ?? null) : data
@@ -196,5 +198,23 @@ describe('planning api', () => {
     expect(overview.summary.totalItems).toBe(2)
     expect(overview.summary.completedItems).toBe(1)
     expect(overview.upcoming[0]?.id).toBe('plan-1')
+  })
+
+  it('rejects a read when the session no longer matches the query owner', async () => {
+    const readsBefore = mocks.from.mock.calls.length
+
+    await expect(listPlans({ expectedUserId: 'user-a' })).rejects.toThrow(
+      'Your session changed while data was loading. Please try again.',
+    )
+    expect(mocks.from.mock.calls.length).toBe(readsBefore)
+  })
+
+  it('forwards the abort signal to both planning requests', async () => {
+    const controller = new AbortController()
+
+    await listPlans({ signal: controller.signal })
+
+    expect(mocks.plansBuilder.abortSignal).toHaveBeenCalledWith(controller.signal)
+    expect(mocks.itemsBuilder.abortSignal).toHaveBeenCalledWith(controller.signal)
   })
 })

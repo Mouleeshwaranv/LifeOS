@@ -246,6 +246,63 @@ export type Database = {
         }
         Relationships: []
       }
+      tasks: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          description: string
+          difficulty: string
+          due_at: string | null
+          id: string
+          priority: string
+          remind_at: string | null
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+          xp_awarded: number
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          description?: string
+          difficulty?: string
+          due_at?: string | null
+          id?: string
+          priority?: string
+          remind_at?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+          user_id: string
+          xp_awarded?: number
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          description?: string
+          difficulty?: string
+          due_at?: string | null
+          id?: string
+          priority?: string
+          remind_at?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+          xp_awarded?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tasks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_settings: {
         Row: {
           created_at: string
@@ -333,12 +390,72 @@ export type Database = {
           },
         ]
       }
+      xp_events: {
+        Row: {
+          amount: number
+          created_at: string
+          id: number
+          metadata: NonNullable<Json>
+          source_id: string | null
+          source_type: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: never
+          metadata?: NonNullable<Json>
+          source_id?: string | null
+          source_type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: never
+          metadata?: NonNullable<Json>
+          source_id?: string | null
+          source_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xp_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      complete_task: {
+        Args: { p_task_id: string }
+        Returns: {
+          awarded: number
+          snapshot_xp: number
+          xp_level: number
+          xp_total: number
+        }[]
+      }
+      reopen_task: {
+        Args: { p_task_id: string }
+        Returns: {
+          new_status: string
+        }[]
+      }
+      start_task: {
+        Args: { p_task_id: string }
+        Returns: {
+          new_status: string
+        }[]
+      }
+      task_xp: { Args: { p_difficulty: string }; Returns: number }
     }
     Enums: {
       [_ in never]: never
