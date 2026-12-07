@@ -9,8 +9,12 @@
 --      in flight before the replacement was committed,
 --   4. the complete_task() replacement.
 --
--- The reconciliation and function replacement run in the same transaction.
--- Do not run this file with transaction batching disabled.
+-- The whole file runs in one explicit transaction. Supabase CLI 3.x applies a
+-- migration file as a pipelined extended-protocol batch without BEGIN, and
+-- PostgreSQL only permits LOCK TABLE inside a real transaction block (SQLSTATE
+-- 25P01). The explicit BEGIN/COMMIT below makes the batch a transaction block
+-- and keeps the entire migration atomic. Do not add intermediate COMMITs.
+begin;
 
 -- Never reuse a backup. If a previous attempt left one behind, stop and let an
 -- operator inspect it before deciding how to proceed. This check runs before
@@ -547,3 +551,5 @@ comment on column public.user_stats.longest_streak is
 
 comment on column public.user_stats.last_active_on is
   'Local calendar date (profiles.timezone) of the last XP-earning task completion.';
+
+commit;
