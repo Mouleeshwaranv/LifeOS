@@ -13,7 +13,8 @@ export interface AuthUser {
   displayName: string
 }
 
-export type AuthUserRole = 'worker' | 'fresh' | 'signup' | 'roundtrip'
+export type AuthUserRole =
+  'worker' | 'fresh' | 'signup' | 'roundtrip' | 'tasks' | 'planning' | 'isolation'
 
 const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,32}$/
 
