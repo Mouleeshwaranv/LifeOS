@@ -104,7 +104,9 @@ configuration screen instead of a blank page.
 | `pnpm test`                 | Vitest unit/component tests                |
 | `pnpm test:watch`           | Vitest watch mode                          |
 | `pnpm test:coverage`        | Coverage report                            |
-| `pnpm test:e2e`             | Playwright smoke/E2E                       |
+| `pnpm test:e2e`             | All Playwright projects (smoke + auth)     |
+| `pnpm test:e2e:smoke`       | Playwright smoke only (no Supabase needed) |
+| `pnpm test:e2e:auth`        | Playwright authenticated auth suite        |
 | `pnpm db:start` / `db:stop` | Local Supabase stack                       |
 | `pnpm db:reset`             | Re-apply migrations + seed                 |
 | `pnpm db:types`             | Regenerate `src/lib/supabase/types.gen.ts` |
@@ -249,6 +251,23 @@ pnpm test:e2e
 ```
 
 Playwright uses `.env.test` (public local demo values) and starts the Vite dev server on port 4173. Unit tests cover the design primitives, environment validation and the module registry.
+
+### Authenticated E2E
+
+```bash
+pnpm db:start
+pnpm db:reset
+pnpm test:e2e:auth
+```
+
+The authenticated suite targets the dedicated local server on `http://127.0.0.1:4173` and a disposable local Supabase stack. It creates one user per worker through the public anon API, signs in through the real UI, and stores the resulting browser session under `e2e/.auth/`.
+
+- `e2e/.auth/` holds real session tokens. It is git-ignored and must never be committed, uploaded as a CI artifact, or copied out of the machine.
+- `pnpm test:e2e:smoke` runs without Docker or Supabase and is the local baseline where the database cannot run.
+- Authenticated runs are destructive only to the disposable local stack; `pnpm db:reset` clears generated users.
+- `chromium-auth` runs with a single worker and disables trace, video, and screenshots so tokens cannot leak into reports.
+
+CI runs the same suite from `.github/workflows/e2e-auth.yml`; that workflow is the authenticated acceptance path.
 
 ---
 

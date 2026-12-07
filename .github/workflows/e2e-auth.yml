@@ -1,0 +1,67 @@
+name: E2E Auth
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-auth-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  auth:
+    name: Playwright authenticated
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+
+      - name: Start local Supabase
+        run: pnpm db:start
+
+      - name: Reset disposable local database
+        run: pnpm db:reset
+
+      - name: Run authenticated E2E
+        run: pnpm test:e2e:auth
+
+      # Crashed workers can leave state files behind. Remove them before any
+      # artifact collection so tokens can never be uploaded.
+      - name: Remove auth state before artifacts
+        if: always()
+        run: rm -rf e2e/.auth
+
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-auth-report
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # Unconditional cleanup: runs after setup, test, cleanup, or upload
+      # failures. A cleanup error must not mask the original failure.
+      - name: Stop local Supabase
+        if: always()
+        continue-on-error: true
+        run: pnpm exec supabase stop --no-backup
