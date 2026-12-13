@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => {
   const planRow = {
@@ -122,6 +122,17 @@ const planInput = {
 }
 
 describe('planning api', () => {
+  // Fixed fixture dates need a controlled system date, otherwise the suite
+  // expires once wall-clock time moves past them.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 1, 12, 0, 0))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('lists only the signed-in user plans and nests their items', async () => {
     const plans = await listPlans()
 
