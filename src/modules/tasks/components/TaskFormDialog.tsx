@@ -303,12 +303,7 @@ export function TaskFormDialog({ task = null, onClose, onSubmit }: TaskFormDialo
             </div>
           </fieldset>
 
-          <div
-            className={cn(
-              'grid gap-3',
-              alreadyEarned ? 'sm:grid-cols-2' : 'sm:grid-cols-1',
-            )}
-          >
+          <div className={cn('grid gap-3', alreadyEarned ? 'sm:grid-cols-2' : 'sm:grid-cols-1')}>
             {alreadyEarned ? (
               <div className="border-success/25 bg-success/5 flex flex-col justify-between gap-3 rounded-xl border px-4 py-3.5">
                 <div className="flex items-start gap-2.5">
@@ -356,8 +351,8 @@ export function TaskFormDialog({ task = null, onClose, onSubmit }: TaskFormDialo
           {isEditing ? (
             <p className="text-faint flex items-start gap-2 text-xs">
               <LockKeyhole className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              Status, completion time and XP are managed by secure database functions. Editing
-              this task cannot change them.
+              Status, completion time and XP are managed by secure database functions. Editing this
+              task cannot change them.
             </p>
           ) : null}
 

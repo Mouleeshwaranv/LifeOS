@@ -80,9 +80,7 @@ describe('DashboardPage gamification', () => {
   })
 
   it('shows a loading state while statistics load', () => {
-    gamification.useUserStats.mockReturnValue(
-      statsQuery({ data: undefined, isLoading: true }),
-    )
+    gamification.useUserStats.mockReturnValue(statsQuery({ data: undefined, isLoading: true }))
 
     renderPage()
 

@@ -186,9 +186,7 @@ describe('TaskFormDialog', () => {
     await user.type(title, 'Changed title')
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(
-      screen.getByRole('heading', { name: 'Discard unsaved changes?' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Discard unsaved changes?' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Keep editing' }))
 

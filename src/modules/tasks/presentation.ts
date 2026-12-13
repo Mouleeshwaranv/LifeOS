@@ -82,9 +82,9 @@ export function summarizeTasks(tasks: readonly Task[], now: Date = new Date()): 
 export function hasActiveTaskFilters(filters: TaskFilters): boolean {
   return Boolean(
     (filters.status && filters.status !== 'all') ||
-      filters.priority ||
-      filters.difficulty ||
-      filters.search?.trim(),
+    filters.priority ||
+    filters.difficulty ||
+    filters.search?.trim(),
   )
 }
 

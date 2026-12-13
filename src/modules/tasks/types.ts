@@ -93,9 +93,7 @@ export function asTaskStatus(value: string): TaskStatus {
 }
 
 export function asTaskPriority(value: string): TaskPriority {
-  return (taskPriorities as readonly string[]).includes(value)
-    ? (value as TaskPriority)
-    : 'medium'
+  return (taskPriorities as readonly string[]).includes(value) ? (value as TaskPriority) : 'medium'
 }
 
 export function asTaskDifficulty(value: string): TaskDifficulty {

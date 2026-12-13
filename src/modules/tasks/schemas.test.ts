@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  createTaskSchema,
-  getFieldErrors,
-  taskFiltersSchema,
-  updateTaskSchema,
-} from './schemas'
+import { createTaskSchema, getFieldErrors, taskFiltersSchema, updateTaskSchema } from './schemas'
 
 const validTask = {
   title: '  Ship the foundation  ',

@@ -59,13 +59,7 @@ export function TaskStats({
         icon={CheckCircle2}
         accent="lime"
       />
-      <StatCard
-        label="Total XP"
-        value={totalXp ?? '—'}
-        hint={xpHint}
-        icon={Zap}
-        accent="purple"
-      />
+      <StatCard label="Total XP" value={totalXp ?? '—'} hint={xpHint} icon={Zap} accent="purple" />
     </div>
   )
 }

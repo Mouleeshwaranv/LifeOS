@@ -69,18 +69,16 @@ describe('task status transitions', () => {
 
 describe('isTaskOverdue', () => {
   it('flags an unfinished task whose due date has passed', () => {
-    expect(
-      isTaskOverdue({ status: 'pending', due_at: '2026-12-10T11:00:00.000Z' }, now),
-    ).toBe(true)
-    expect(
-      isTaskOverdue({ status: 'in_progress', due_at: '2026-12-10T11:00:00.000Z' }, now),
-    ).toBe(true)
+    expect(isTaskOverdue({ status: 'pending', due_at: '2026-12-10T11:00:00.000Z' }, now)).toBe(true)
+    expect(isTaskOverdue({ status: 'in_progress', due_at: '2026-12-10T11:00:00.000Z' }, now)).toBe(
+      true,
+    )
   })
 
   it('never flags completed tasks', () => {
-    expect(
-      isTaskOverdue({ status: 'completed', due_at: '2026-12-10T11:00:00.000Z' }, now),
-    ).toBe(false)
+    expect(isTaskOverdue({ status: 'completed', due_at: '2026-12-10T11:00:00.000Z' }, now)).toBe(
+      false,
+    )
   })
 
   it('ignores tasks without a due date', () => {
@@ -88,9 +86,9 @@ describe('isTaskOverdue', () => {
   })
 
   it('does not flag future due dates', () => {
-    expect(
-      isTaskOverdue({ status: 'pending', due_at: '2026-12-10T13:00:00.000Z' }, now),
-    ).toBe(false)
+    expect(isTaskOverdue({ status: 'pending', due_at: '2026-12-10T13:00:00.000Z' }, now)).toBe(
+      false,
+    )
   })
 
   it('ignores malformed due dates instead of throwing', () => {

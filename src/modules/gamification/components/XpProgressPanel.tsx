@@ -87,7 +87,9 @@ export function XpProgressPanel({ stats, isLoading, isError, onRetry }: XpProgre
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <p className="text-faint text-[10px] tracking-[0.22em] uppercase">Level progress</p>
-            <p className="text-ink font-display mt-0.5 text-lg font-semibold">Level {stats.level}</p>
+            <p className="text-ink font-display mt-0.5 text-lg font-semibold">
+              Level {stats.level}
+            </p>
           </div>
           <p className="text-muted text-sm">
             {progress.intoLevel} / {progress.needed} XP

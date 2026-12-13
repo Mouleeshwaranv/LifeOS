@@ -16,7 +16,11 @@ function pluralDays(value: number): string {
 }
 
 export function GamificationCards({ stats, isLoading, isError }: GamificationCardsProps) {
-  const unavailableHint = isLoading ? 'Loading stats…' : isError ? 'Stats unavailable' : 'No stats yet'
+  const unavailableHint = isLoading
+    ? 'Loading stats…'
+    : isError
+      ? 'Stats unavailable'
+      : 'No stats yet'
 
   return (
     <>
